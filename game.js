@@ -210,7 +210,9 @@ function takeHit() {
   if (devFlags.godMode) { showToast('GOD MODE // DAMAGE IGNORED'); return; }
   game.health--; game.deathFlash = .35;
   if (game.health <= 0) {
-    game.health = 1; respawn(true); showToast('RECRUIT DOWN // RESPAWNING AT CHECKPOINT');
+    game.health = 2; game.checkpoint = 0; game.world.checkpoints.forEach(cp => { cp.active = false; });
+    const startPlatform = game.world.platforms[0]; game.player.spawnX = startPlatform.x + 85; game.player.spawnY = startPlatform.y - game.player.h;
+    respawn(true); showToast('RECRUIT DOWN // LEVEL START RESET');
   } else { showToast('HIT TAKEN // RETURNING TO CHECKPOINT'); respawn(true); }
 }
 function respawn(quiet = false) { const p = game.player; p.x = p.spawnX; p.y = p.spawnY; p.vx = 0; p.vy = 0; game.cameraX = Math.max(0, p.x-240); if (!quiet) showToast('RESET TO CHECKPOINT'); }
