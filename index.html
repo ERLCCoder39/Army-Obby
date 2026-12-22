@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Boot Camp: Iron March</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="shell">
+    <section class="game-column">
+      <header class="topbar">
+        <div class="brand-lockup">
+          <div class="brand-mark">★</div>
+          <div>
+            <p class="eyebrow">TACTICAL TRAINING SIMULATION</p>
+            <h1>IRON MARCH <span>//</span> BOOT CAMP</h1>
+          </div>
+        </div>
+        <div class="top-status">
+          <div class="status-item"><span>STAGE</span><strong id="stageLabel">01 / 03</strong></div>
+          <div class="status-item"><span>CHECKPOINT</span><strong id="checkpointLabel">A-01</strong></div>
+          <div class="status-item"><span>TIME</span><strong id="timeLabel">00:00</strong></div>
+        </div>
+      </header>
+
+      <div class="game-frame">
+        <canvas id="gameCanvas" width="960" height="540" aria-label="Iron March boot camp platformer"></canvas>
+        <div class="canvas-vignette"></div>
+        <div id="startOverlay" class="game-overlay">
+          <div class="overlay-card">
+            <span class="stamp">RECRUIT // 0017</span>
+            <h2>MAKE THE<br /><em>IRON MARCH.</em></h2>
+            <p>Reach the extraction flag. The grass is a live-fire death zone.</p>
+            <button id="startButton" class="primary-btn">BEGIN TRAINING <span>→</span></button>
+            <div class="key-hint"><kbd>A</kbd><kbd>D</kbd> MOVE <kbd>SPACE</kbd> JUMP</div>
+          </div>
+        </div>
+        <div id="messageToast" class="message-toast"></div>
+      </div>
+
+      <div class="control-strip">
+        <div class="control"><kbd>A</kbd><kbd>D</kbd><span>MOVE</span></div>
+        <div class="control"><kbd>SPACE</kbd><span>JUMP</span></div>
+        <div class="control"><kbd>R</kbd><span>RESET TO CHECKPOINT</span></div>
+        <div class="control mission-note"><span class="pulse-dot"></span> LIVE EXERCISE // WATCH YOUR STEP</div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="side-head">
+        <div>
+          <p class="eyebrow">FIELD OPERATIONS</p>
+          <h2>QUARTERMASTER</h2>
+        </div>
+        <div class="coin-badge"><span class="coin-icon small">$</span><strong id="coinCount">000</strong></div>
+      </div>
+
+      <div class="progress-block">
+        <div class="section-label"><span>MISSION PROGRESS</span><span id="progressPercent">0%</span></div>
+        <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+      </div>
+
+      <div class="briefing-card">
+        <div class="card-tag">CURRENT ORDERS</div>
+        <h3 id="missionTitle">CLEAR THE OBSTACLE COURSE</h3>
+        <p id="missionCopy">Traverse the range, collect field coins, and report to the flag.</p>
+        <div class="intel-line"><span>THREAT LEVEL</span><span id="threatLevel">LOW</span></div>
+      </div>
+
+      <div class="shop-head">
+        <div>
+          <p class="eyebrow">SUPPLY DEPOT</p>
+          <h3>FIELD UPGRADES</h3>
+        </div>
+        <span class="shop-note">CLICK TO DEPLOY</span>
+      </div>
+      <div class="powerup-list">
+        <button class="powerup-card" data-power="speed">
+          <span class="power-icon speed-icon">»</span><span class="power-copy"><strong>OVERDRIVE</strong><small>Speed boost · 12 sec</small></span><span class="price"><span class="coin-icon tiny">$</span>030</span>
+        </button>
+        <button class="powerup-card" data-power="fly">
+          <span class="power-icon fly-icon">↟</span><span class="power-copy"><strong>JET PACK</strong><small>Temporary flight · 8 sec</small></span><span class="price"><span class="coin-icon tiny">$</span>060</span>
+        </button>
+        <button class="powerup-card" data-power="health">
+          <span class="power-icon health-icon">+</span><span class="power-copy"><strong>MEDIC KIT</strong><small>Restore one health point</small></span><span class="price"><span class="coin-icon tiny">$</span>090</span>
+        </button>
+        <button class="powerup-card" data-power="skip">
+          <span class="power-icon skip-icon">››</span><span class="power-copy"><strong>FAST TRACK</strong><small>Skip current stage</small></span><span class="price"><span class="coin-icon tiny">$</span>150</span>
+        </button>
+      </div>
+
+      <div class="health-block">
+        <div class="section-label"><span>HEALTH POINTS</span><span id="healthLabel">02 / 02</span></div>
+        <div class="health-bars"><i></i><i></i></div>
+      </div>
+
+      <div class="dev-access">
+        <div class="section-label"><span>DEVELOPER ACCESS</span><span id="devLockLabel">LOCKED</span></div>
+        <div class="dev-entry"><input id="devCodeInput" type="password" placeholder="ENTER CODE" autocomplete="off" /><button id="devUnlockButton">UNLOCK</button></div>
+        <p id="devStatus">Authorized personnel only.</p>
+      </div>
+      <div id="devPanel" class="dev-panel hidden">
+        <div class="card-tag">DEVELOPER CONSOLE // ONLINE</div>
+        <div class="dev-selects"><label>STAGE<select id="devStageSelect"></select></label><label>CHECKPOINT<select id="devCheckpointSelect"></select></label></div>
+        <button id="devDeployButton" class="dev-deploy">DEPLOY TO CHECKPOINT <span>→</span></button>
+        <div class="dev-tools">
+          <label class="dev-toggle"><input id="devFreeFlyToggle" type="checkbox" /> <span>FREE FLY</span></label>
+          <button id="devHealButton" class="dev-heal">FULL HEAL</button>
+          <label class="dev-toggle"><input id="devGodToggle" type="checkbox" /> <span>GOD MODE</span></label>
+        </div>
+      </div>
+
+      <div class="multiplayer-block">
+        <div class="section-label"><span>CO-OP LINK</span><span id="networkStatus">OFFLINE</span></div>
+        <input id="callSignInput" class="callsign-input" value="RECRUIT" maxlength="16" aria-label="Call sign" />
+        <div class="coop-actions"><button id="hostRoomButton">HOST ROOM</button><button id="joinRoomButton">JOIN ROOM</button></div>
+        <div class="room-entry"><input id="roomCodeInput" placeholder="ROOM CODE" maxlength="6" autocomplete="off" /><span id="roomCodeLabel">------</span></div>
+        <p id="networkMessage">Run server.js to enable multiplayer.</p>
+      </div>
+
+      <div class="sidebar-footer"><span>IRON MARCH OS v2.4.1</span><span>● ONLINE</span></div>
+    </aside>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
