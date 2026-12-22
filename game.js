@@ -58,8 +58,7 @@ function buildStage(index) {
     const center = platform.x + platform.w / 2;
     return Math.abs(center - x) < Math.abs((closest.x + closest.w / 2) - x) ? platform : closest;
   }));
-  const gapHazards = platforms.slice(0, -1).map((platform, i) => [platform.x + platform.w, 458, platforms[i + 1].x - (platform.x + platform.w), 7]);
-  return { ...source, platforms, wheels: [], hazards: gapHazards, coins: source.coins.map(([x,y]) => ({x,y,r:9,collected:false,bob:Math.random()*6})), checkpoints: source.checkpointXs.map((x,i) => ({x: checkpointPlatforms[i].x + checkpointPlatforms[i].w / 2, active:false, label:`${String.fromCharCode(65+i)}-${String(index+1).padStart(2,'0')}`})), finishX: platforms[platforms.length - 1].x + platforms[platforms.length - 1].w - 35 };
+  return { ...source, platforms, wheels: [], hazards: [], coins: source.coins.map(([x,y]) => ({x,y,r:9,collected:false,bob:Math.random()*6})), checkpoints: source.checkpointXs.map((x,i) => ({x: checkpointPlatforms[i].x + checkpointPlatforms[i].w / 2, active:false, label:`${String.fromCharCode(65+i)}-${String(index+1).padStart(2,'0')}`})), finishX: platforms[platforms.length - 1].x + platforms[platforms.length - 1].w - 35 };
 }
 
 function resetStage(index, keepProgress = true) {
@@ -269,7 +268,7 @@ function drawExtractionHud() {
   ctx.fillStyle = '#6d7a57'; ctx.fillRect(38, 52, 250, 5); ctx.fillStyle = '#dfaa32'; ctx.fillRect(38, 52, 250 * progress, 5); ctx.restore();
 }
 function drawSky() { const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#9caf9d'); g.addColorStop(1,'#d0cda9'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H); ctx.fillStyle='rgba(247,244,233,.3)'; ctx.beginPath(); ctx.arc(770,90,50,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#87936d'; for (let i=0;i<10;i++) { const x=i*160-(game.cameraX*.15%160); ctx.beginPath(); ctx.moveTo(x,370); ctx.lineTo(x+85,190+(i%3)*30); ctx.lineTo(x+180,370); ctx.fill(); } ctx.fillStyle='rgba(28,49,39,.12)'; for(let i=0;i<22;i++){ const x=i*190-(game.cameraX*.28%190); ctx.fillRect(x,250+(i%5)*21,80,2); } }
-function drawWorld() { const w=game.world; drawBackRecruits(); drawCourseFlags(); for(const platform of w.platforms) drawPlatform(platform); drawWireUnderlay(); for(const hazard of w.hazards) drawHazard(hazard); for(const coin of w.coins) if(!coin.collected) drawCoin(coin); for(const cp of w.checkpoints) drawCheckpoint(cp); drawFinish(w.finishX); }
+function drawWorld() { const w=game.world; drawBackRecruits(); drawCourseFlags(); for(const platform of w.platforms) drawPlatform(platform); drawWireUnderlay(); for(const coin of w.coins) if(!coin.collected) drawCoin(coin); for(const cp of w.checkpoints) drawCheckpoint(cp); drawFinish(w.finishX); }
 function drawBackRecruits() {
   game.world.platforms.forEach((platform, i) => {
     if (platform.w < 105) return;
@@ -341,7 +340,8 @@ function drawFinish(x) {
 function drawHelicopter() {
   const h = helicopter, p = game.player; ctx.save(); ctx.translate(h.x, h.y);
   if (h.t > 2.2 && h.t < 6.6) { ctx.fillStyle = 'rgba(242,198,90,.14)'; ctx.beginPath(); ctx.moveTo(-10, 18); ctx.lineTo(-46, 190); ctx.lineTo(48, 190); ctx.closePath(); ctx.fill(); }
-  ctx.save(); ctx.rotate(elapsed * 8); ctx.strokeStyle = '#26352f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-44, -22); ctx.lineTo(44, -22); ctx.stroke(); ctx.restore();
+  ctx.strokeStyle = '#26352f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(0, -31); ctx.stroke();
+  ctx.save(); ctx.translate(0, -31); ctx.rotate(elapsed * 8); ctx.fillStyle = '#26352f'; ctx.fillRect(-44, -2, 88, 4); ctx.fillRect(-2, -18, 4, 36); ctx.fillStyle = '#dfaa32'; ctx.fillRect(-35, -1, 15, 2); ctx.fillRect(20, -1, 15, 2); ctx.restore();
   ctx.fillStyle = '#657443'; ctx.fillRect(-30, -14, 60, 28); ctx.fillStyle = '#4a5a49'; ctx.fillRect(-14, -22, 28, 8);
   ctx.fillStyle = '#9ba88e'; ctx.fillRect(-5, -9, 18, 12); ctx.fillStyle = '#26352f'; ctx.fillRect(13, -8, 13, 10);
   ctx.fillStyle = '#657443'; ctx.beginPath(); ctx.moveTo(30, -4); ctx.lineTo(58, -18); ctx.lineTo(51, 2); ctx.lineTo(30, 8); ctx.fill();
