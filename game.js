@@ -275,20 +275,42 @@ function drawExtractionHud() {
 function drawSky() { const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#9caf9d'); g.addColorStop(1,'#d0cda9'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H); ctx.fillStyle='rgba(247,244,233,.3)'; ctx.beginPath(); ctx.arc(770,90,50,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#87936d'; for (let i=0;i<10;i++) { const x=i*160-(game.cameraX*.15%160); ctx.beginPath(); ctx.moveTo(x,370); ctx.lineTo(x+85,190+(i%3)*30); ctx.lineTo(x+180,370); ctx.fill(); } ctx.fillStyle='rgba(28,49,39,.12)'; for(let i=0;i<22;i++){ const x=i*190-(game.cameraX*.28%190); ctx.fillRect(x,250+(i%5)*21,80,2); } }
 function drawWorld() { const w=game.world; drawBackRecruits(); drawCourseFlags(); for(const platform of w.platforms) drawPlatform(platform); drawWireUnderlay(); for(const coin of w.coins) if(!coin.collected) drawCoin(coin); for(const cp of w.checkpoints) drawCheckpoint(cp); drawFinish(w.finishX); }
 function drawBackRecruits() {
-  game.world.platforms.forEach((platform, i) => {
-    if (platform.w < 105) return;
-    const runRange = Math.max(22, platform.w - 48), speed = 18 + (i % 3) * 7;
-    const phase = elapsed * (1.5 + (i % 3) * .15) + i * 1.7;
-    const x = platform.x + 24 + ((elapsed * speed + i * 37) % runRange);
-    const jumping = i % 3 !== 0, jump = jumping ? Math.max(0, Math.sin(phase)) * 18 : 0;
-    const failing = i % 5 === 0 && Math.sin(phase * .7) > .72, stumble = failing ? 16 : 0, stride = Math.sin(phase * 2.8) * 5;
-    const base = platform.y - 3;
-    ctx.save(); ctx.translate(x, base - jump + stumble); ctx.rotate(failing ? .28 : 0); ctx.globalAlpha = .48;
+  for (let i = 0; i < 12; i++) {
+    const recruit = getBackgroundRecruitPosition(i, 34 + (i % 4) * 7); if (!recruit) continue;
+    const phase = elapsed * 2.8 + i * 1.7, failing = i % 5 === 0 && Math.sin(phase * .7) > .72;
+    const stride = Math.sin(phase) * 5, stumble = failing ? 16 : 0;
+    ctx.save(); ctx.translate(recruit.x, recruit.y + stumble); ctx.rotate(failing ? .28 : 0); ctx.globalAlpha = recruit.inGap ? .58 : .48;
     ctx.fillStyle = '#53634b'; ctx.fillRect(-9, -45, 18, 30); ctx.fillStyle = '#c5bfa0'; ctx.beginPath(); ctx.arc(0, -54, 8, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#53634b'; ctx.fillRect(-11, -15, 7, 18); ctx.fillRect(4, -15 + stride, 7, 18); ctx.fillRect(-18, -39, 8, 5); ctx.fillRect(10, -37 - (failing ? 8 : 0), 8, 5);
     if (failing) { ctx.fillStyle = '#b74e32'; ctx.fillRect(-3, -64, 6, 3); }
     ctx.restore();
-  });
+  }
+}
+function getBackgroundRecruitPosition(offset, speed) {
+  const platforms = game.world.platforms, segments = [], returnLength = 260;
+  for (let i = 0; i < platforms.length; i++) {
+    const platform = platforms[i], runLength = Math.max(34, platform.w - 48);
+    segments.push({ type: 'platform', platform, length: runLength });
+    if (i < platforms.length - 1) {
+      const next = platforms[i + 1], gapLength = Math.max(1, next.x - platform.x - platform.w);
+      segments.push({ type: 'gap', platform, next, length: gapLength });
+    }
+  }
+  segments.push({ type: 'return', length: returnLength });
+  const total = segments.reduce((sum, segment) => sum + segment.length, 0), distance = (elapsed * speed + offset * 310) % total;
+  let cursor = distance;
+  for (const segment of segments) {
+    if (cursor > segment.length) { cursor -= segment.length; continue; }
+    if (segment.type === 'return') return null;
+    if (segment.type === 'platform') {
+      const phase = cursor / segment.length, localJump = Math.max(0, Math.sin(elapsed * 2.2 + offset)) * 9;
+      return { x: segment.platform.x + 24 + cursor, y: segment.platform.y - 3 - localJump, inGap: false };
+    }
+    const t = cursor / segment.length, fromX = segment.platform.x + segment.platform.w - 24, toX = segment.next.x + 24;
+    const groundY = segment.platform.y * (1 - t) + segment.next.y * t;
+    return { x: fromX + (toX - fromX) * t, y: groundY - 3 - Math.sin(Math.PI * t) * 62, inGap: true };
+  }
+  return null;
 }
 function drawWireUnderlay() {
   const y = 510;
