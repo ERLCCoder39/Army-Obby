@@ -4,11 +4,11 @@ const W = canvas.width, H = canvas.height;
 
 const ui = {
   startOverlay: document.getElementById('startOverlay'), startButton: document.getElementById('startButton'),
-  coinCount: document.getElementById('coinCount'), stageLabel: document.getElementById('stageLabel'), checkpointLabel: document.getElementById('checkpointLabel'),
+  coinCount: document.getElementById('coinCount'), stageLabel: document.getElementById('stageLabel'), rankLabel: document.getElementById('rankLabel'), checkpointLabel: document.getElementById('checkpointLabel'),
   timeLabel: document.getElementById('timeLabel'), progressBar: document.getElementById('progressBar'), progressPercent: document.getElementById('progressPercent'),
   healthLabel: document.getElementById('healthLabel'), threatLevel: document.getElementById('threatLevel'), missionTitle: document.getElementById('missionTitle'), missionCopy: document.getElementById('missionCopy'),
   messageToast: document.getElementById('messageToast'), healthBars: document.querySelectorAll('.health-bars i'), powerupButtons: document.querySelectorAll('.powerup-card'),
-  devCodeInput: document.getElementById('devCodeInput'), devUnlockButton: document.getElementById('devUnlockButton'), devLockLabel: document.getElementById('devLockLabel'), devStatus: document.getElementById('devStatus'), devPanel: document.getElementById('devPanel'), devStageSelect: document.getElementById('devStageSelect'), devCheckpointSelect: document.getElementById('devCheckpointSelect'), devDeployButton: document.getElementById('devDeployButton'), devFreeFlyToggle: document.getElementById('devFreeFlyToggle'), devGodToggle: document.getElementById('devGodToggle'), devHealButton: document.getElementById('devHealButton'), devCoinsButton: document.getElementById('devCoinsButton'), devRespawnButton: document.getElementById('devRespawnButton'), devExtractButton: document.getElementById('devExtractButton'),
+  devCodeInput: document.getElementById('devCodeInput'), devUnlockButton: document.getElementById('devUnlockButton'), devLockLabel: document.getElementById('devLockLabel'), devStatus: document.getElementById('devStatus'), devPanel: document.getElementById('devPanel'), devStageSelect: document.getElementById('devStageSelect'), devCheckpointSelect: document.getElementById('devCheckpointSelect'), devDeployButton: document.getElementById('devDeployButton'), devRankSelect: document.getElementById('devRankSelect'), devRankButton: document.getElementById('devRankButton'), devFreeFlyToggle: document.getElementById('devFreeFlyToggle'), devGodToggle: document.getElementById('devGodToggle'), devHealButton: document.getElementById('devHealButton'), devCoinsButton: document.getElementById('devCoinsButton'), devRespawnButton: document.getElementById('devRespawnButton'), devExtractButton: document.getElementById('devExtractButton'),
   hostRoomButton: document.getElementById('hostRoomButton'), joinRoomButton: document.getElementById('joinRoomButton'), callSignInput: document.getElementById('callSignInput'), roomCodeInput: document.getElementById('roomCodeInput'), roomCodeLabel: document.getElementById('roomCodeLabel'), networkStatus: document.getElementById('networkStatus'), networkMessage: document.getElementById('networkMessage')
 };
 
@@ -26,9 +26,15 @@ const stageInfo = [
   { title: 'NIGHT RANGE', copy: 'The final approach gets longer, faster, and less forgiving.', threat: 'SEVERE' },
   { title: 'EXTRACTION RUN', copy: 'Clear the last course and signal the helicopter for pickup.', threat: 'CRITICAL' }
 ];
+const rankInfo = [
+  { name: 'PRIVATE', allowed: ['speed', 'fly', 'health', 'skip'] },
+  { name: 'CORPORAL', allowed: ['speed', 'fly', 'health'] },
+  { name: 'SERGEANT', allowed: ['speed', 'health'] },
+  { name: 'LIEUTENANT', allowed: ['health'] }
+];
 
 const game = {
-  stage: 0, coins: 0, health: 2, checkpoint: 0, cameraX: 0, deathFlash: 0,
+  stage: 0, rankIndex: 0, coins: 0, health: 2, checkpoint: 0, cameraX: 0, deathFlash: 0,
   power: { speed: 0, fly: 0 },
   player: { x: 85, y: 350, w: 27, h: 42, vx: 0, vy: 0, grounded: false, coyote: 0, spawnX: 85, spawnY: 350 },
   world: null
@@ -43,12 +49,14 @@ function buildStage(index) {
     , { width: 4450, checkpointXs: [760, 1680, 2760, 3680], platforms: [rect(0,465,260,75),rect(350,410,135,24),rect(570,330,120,24),rect(800,400,140,24),rect(1070,300,125,24),rect(1320,380,140,24),rect(1570,250,130,24),rect(1840,360,135,24),rect(2100,290,120,24),rect(2350,410,140,24),rect(2610,320,125,24),rect(2860,230,140,24),rect(3150,370,130,24),rect(3410,260,125,24),rect(3690,350,150,24),rect(3990,250,135,24),rect(4250,465,200,75)], coins: [[90,420],[405,365],[610,285],[840,355],[1110,255],[1360,335],[1610,205],[1880,315],[2140,245],[2390,365],[2650,275],[2900,185],[3190,325],[3450,215],[3730,305],[4025,205],[4330,420]] },
     { width: 4950, checkpointXs: [720, 1580, 2500, 3420, 4200], platforms: [rect(0,465,250,75),rect(340,420,130,24),rect(520,340,125,24),rect(730,390,125,24),rect(950,300,135,24),rect(1180,375,125,24),rect(1410,255,130,24),rect(1640,350,135,24),rect(1880,280,125,24),rect(2120,400,130,24),rect(2360,315,130,24),rect(2600,235,130,24),rect(2850,370,125,24),rect(3100,285,135,24),rect(3350,205,125,24),rect(3600,350,135,24),rect(3850,265,125,24),rect(4100,390,135,24),rect(4400,300,140,24),rect(4600,465,350,75)], coins: [[80,420],[380,375],[560,295],[770,345],[990,255],[1220,330],[1450,210],[1680,305],[1920,235],[2160,355],[2400,270],[2640,190],[2890,325],[3140,240],[3390,160],[3640,305],[3890,220],[4140,345],[4450,255],[4750,420]] }
   ];
-  const source = data[index];
+  const layoutIndex = index % data.length;
+  const source = data[layoutIndex];
+  const rankNumber = Math.floor(index / data.length);
   const platforms = source.platforms.map(platform => ({ ...platform }));
-  if (index === 0) platforms[1].x = 500;
-  if (index === 4) platforms[16].y = 335;
-  const maxGap = [75, 90, 100, 110, 120][index];
-  const maxRise = Math.max(45, Math.floor((Math.abs(stageJumpVelocities[index]) ** 2) / (2 * 980) - 10));
+  if (layoutIndex === 0) platforms[1].x = 500;
+  if (layoutIndex === 4) platforms[16].y = 335;
+  const maxGap = [75, 90, 100, 110, 120][layoutIndex];
+  const maxRise = Math.max(45, Math.floor((Math.abs(stageJumpVelocities[layoutIndex]) ** 2) / (2 * 980) - 10));
   for (let i = 1; i < platforms.length; i++) {
     const previous = platforms[i - 1];
     platforms[i].x = Math.min(platforms[i].x, previous.x + previous.w + maxGap);
@@ -58,19 +66,20 @@ function buildStage(index) {
     const center = platform.x + platform.w / 2;
     return Math.abs(center - x) < Math.abs((closest.x + closest.w / 2) - x) ? platform : closest;
   }));
-  return { ...source, platforms, wheels: [], hazards: [], coins: source.coins.map(([x,y]) => ({x,y,r:9,collected:false,bob:Math.random()*6})), checkpoints: source.checkpointXs.map((x,i) => ({x: checkpointPlatforms[i].x + checkpointPlatforms[i].w / 2, active:false, label:`${String.fromCharCode(65+i)}-${String(index+1).padStart(2,'0')}`})), finishX: platforms[platforms.length - 1].x + platforms[platforms.length - 1].w - 35 };
+  return { ...source, rankNumber, platforms, wheels: [], hazards: [], coins: source.coins.map(([x,y]) => ({x,y,r:9,collected:false,bob:Math.random()*6})), checkpoints: source.checkpointXs.map((x,i) => ({x: checkpointPlatforms[i].x + checkpointPlatforms[i].w / 2, active:false, label:`${String.fromCharCode(65+i)}-${String(index+1).padStart(2,'0')}`})), finishX: platforms[platforms.length - 1].x + platforms[platforms.length - 1].w - 35 };
 }
 
 function resetStage(index, keepProgress = true) {
   game.stage = index; game.world = buildStage(index); game.checkpoint = 0; game.cameraX = 0;
-  game.player = { x: 85, y: 350, w: 27, h: 42, vx: 0, vy: 0, grounded: false, coyote: 0, spawnX: 85, spawnY: 350 };
+  const startPlatform = game.world.platforms[0], startX = startPlatform.x + 85, startY = startPlatform.y - 42;
+  game.player = { x: startX, y: startY, w: 27, h: 42, vx: 0, vy: 0, grounded: true, coyote: 0, spawnX: startX, spawnY: startY };
   game.power.speed = 0; game.power.fly = 0;
   if (!keepProgress) { game.coins = 0; game.health = 2; }
   updateUI();
 }
 
 function startGame() {
-  cinematic = false; helicopter = null; resetStage(0, false); running = true;
+  cinematic = false; helicopter = null; game.rankIndex = 0; resetStage(0, false); running = true;
   ui.startOverlay.querySelector('h2').innerHTML = 'MAKE THE<br /><em>IRON MARCH.</em>';
   ui.startOverlay.querySelector('p').textContent = 'Reach the extraction flag. The grass is a live-fire death zone.';
   ui.startButton.innerHTML = 'BEGIN TRAINING <span>→</span>';
@@ -86,12 +95,13 @@ ui.devUnlockButton.addEventListener('click', unlockDeveloperMode);
 ui.devCodeInput.addEventListener('keydown', e => { if (e.key === 'Enter') unlockDeveloperMode(); });
 ui.devStageSelect.addEventListener('change', populateDeveloperCheckpoints);
 ui.devDeployButton.addEventListener('click', deployDeveloperCheckpoint);
+ui.devRankButton.addEventListener('click', () => { if (!devUnlocked) return; game.rankIndex = Number(ui.devRankSelect.value); updateUI(); showToast(`DEV RANK // ${getRank().name}`); });
 ui.devFreeFlyToggle.addEventListener('change', () => { devFlags.freeFly = ui.devFreeFlyToggle.checked; showToast(devFlags.freeFly ? 'FREE FLY ENABLED' : 'FREE FLY DISABLED'); });
 ui.devGodToggle.addEventListener('change', () => { devFlags.godMode = ui.devGodToggle.checked; if (devFlags.godMode) { devFlags.freeFly = true; ui.devFreeFlyToggle.checked = true; } showToast(devFlags.godMode ? 'GOD MODE ENABLED // DAMAGE IMMUNE' : 'GOD MODE DISABLED'); });
 ui.devHealButton.addEventListener('click', () => { if (!devUnlocked) return; game.health = 2; updateUI(); showToast('DEVELOPER HEAL // HEALTH FULL'); });
 ui.devCoinsButton.addEventListener('click', () => { if (!devUnlocked) return; game.coins += 500; updateUI(); showToast('DEVELOPER GRANT // +500 COINS'); });
 ui.devRespawnButton.addEventListener('click', () => { if (!devUnlocked || !running) return showToast('START TRAINING FIRST'); respawn(); });
-ui.devExtractButton.addEventListener('click', () => { if (!devUnlocked) return; cinematic = false; helicopter = null; resetStage(4, true); game.player.x = game.world.finishX; startExtraction(); });
+ui.devExtractButton.addEventListener('click', () => { if (!devUnlocked) return; cinematic = false; helicopter = null; resetStage(19, true); game.player.x = game.world.finishX; startExtraction({ final: true }); });
 ui.hostRoomButton.addEventListener('click', () => connectNetwork(() => sendNetwork({ type: 'createRoom', name: getCallSign() })));
 ui.joinRoomButton.addEventListener('click', () => { const code = ui.roomCodeInput.value.trim().toUpperCase(); if (code.length !== 6) { setNetworkMessage('Enter a 6-character room code.'); return; } connectNetwork(() => sendNetwork({ type: 'joinRoom', code, name: getCallSign() })); });
 
@@ -102,11 +112,15 @@ function unlockDeveloperMode() {
     devUnlocked = false; devFlags.freeFly = false; devFlags.godMode = false; ui.devFreeFlyToggle.checked = false; ui.devGodToggle.checked = false;
     ui.devLockLabel.textContent = 'LOCKED'; ui.devStatus.textContent = 'Console locked.'; ui.devPanel.classList.add('hidden'); ui.devCodeInput.value = ''; showToast('DEVELOPER CONSOLE LOCKED'); return;
   }
-  devUnlocked = true; ui.devLockLabel.textContent = 'UNLOCKED'; ui.devStatus.textContent = 'Authorized console online.'; ui.devPanel.classList.remove('hidden'); ui.devCodeInput.value = ''; populateDeveloperStages(); showToast('DEVELOPER CONSOLE UNLOCKED');
+  devUnlocked = true; ui.devLockLabel.textContent = 'UNLOCKED'; ui.devStatus.textContent = 'Authorized console online.'; ui.devPanel.classList.remove('hidden'); ui.devCodeInput.value = ''; populateDeveloperStages(); populateDeveloperRanks(); showToast('DEVELOPER CONSOLE UNLOCKED');
 }
 function populateDeveloperStages() {
-  ui.devStageSelect.innerHTML = stageInfo.map((info, i) => `<option value="${i}">STAGE ${String(i + 1).padStart(2, '0')} // ${info.title}</option>`).join('');
+  ui.devStageSelect.innerHTML = Array.from({ length: 20 }, (_, i) => { const rank = rankInfo[Math.floor(i / 5)], stageInRank = (i % 5) + 1; return `<option value="${i}">${rank.name} // STAGE ${stageInRank} / 05</option>`; }).join('');
   ui.devStageSelect.value = String(game.stage); populateDeveloperCheckpoints();
+}
+function populateDeveloperRanks() {
+  ui.devRankSelect.innerHTML = rankInfo.map((rank, i) => `<option value="${i}">${rank.name}</option>`).join('');
+  ui.devRankSelect.value = String(game.rankIndex);
 }
 function populateDeveloperCheckpoints() {
   const stage = Number(ui.devStageSelect.value), world = buildStage(stage);
@@ -156,6 +170,8 @@ function sendNetworkState(now) {
 }
 
 function buyPower(type) {
+  const rank = getRank();
+  if (!rank.allowed.includes(type)) { showToast(`${rank.name} RESTRICTION // UPGRADE LOCKED`); return; }
   if (!running || game.coins < prices[type]) { showToast(running ? 'INSUFFICIENT COINS' : 'BEGIN TRAINING FIRST'); return; }
   if (type === 'health' && running && game.health >= 2) { showToast('HEALTH ALREADY FULL'); return; }
   game.coins -= prices[type];
@@ -179,8 +195,9 @@ function update(dt) {
   const p = game.player, w = game.world;
   game.power.speed = Math.max(0, game.power.speed - dt); game.power.fly = Math.max(0, game.power.fly - dt); game.deathFlash = Math.max(0, game.deathFlash - dt);
   const move = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
-  const maxSpeed = game.power.speed ? 285 : [215, 205, 200, 195, 190][game.stage];
-  const jumpVelocity = stageJumpVelocities[game.stage];
+  const layoutIndex = game.stage % 5;
+  const maxSpeed = game.power.speed ? 285 : [215, 205, 200, 195, 190][layoutIndex];
+  const jumpVelocity = stageJumpVelocities[layoutIndex];
   const canFly = game.power.fly > 0 || devFlags.freeFly || devFlags.godMode;
   p.vx += (move * maxSpeed - p.vx) * Math.min(1, dt * 12); if (!move) p.vx *= .8;
   p.coyote = p.grounded ? .1 : Math.max(0, p.coyote - dt);
@@ -216,9 +233,14 @@ function takeHit() {
   } else { showToast('HIT TAKEN // RETURNING TO CHECKPOINT'); respawn(true); }
 }
 function respawn(quiet = false) { const p = game.player; p.x = p.spawnX; p.y = p.spawnY; p.vx = 0; p.vy = 0; game.cameraX = Math.max(0, p.x-240); if (!quiet) showToast('RESET TO CHECKPOINT'); }
-function nextStage(skip) { if (game.stage >= 4) { startExtraction(); return; } resetStage(game.stage+1, true); showToast(skip ? 'STAGE BYPASSED // ADVANCING' : `STAGE ${game.stage+1} CLEAR // ADVANCING`); }
-function startExtraction() {
-  running = false; cinematic = true; helicopter = { x: game.player.x + 180, y: 95, t: 0, anchorX: game.player.x, pickupStartX: game.player.x, pickupStartY: game.player.y, robotGone: false };
+function getRank() { return rankInfo[Math.min(3, game.rankIndex)]; }
+function nextStage(skip) {
+  if (game.stage >= 19) { startExtraction({ final: true }); return; }
+  if (game.stage % 5 === 4) { startExtraction({ promotion: true, nextStage: game.stage + 1, skipped: skip }); return; }
+  resetStage(game.stage + 1, true); showToast(skip ? 'STAGE BYPASSED // ADVANCING' : `STAGE ${(game.stage % 5) + 2} / 05 CLEAR`);
+}
+function startExtraction(mode = {}) {
+  running = false; cinematic = true; helicopter = { ...mode, x: game.player.x + 180, y: 95, t: 0, anchorX: game.player.x, pickupStartX: game.player.x, pickupStartY: game.player.y, robotGone: false };
   game.player.vx = 0; game.player.vy = 0; ui.startOverlay.classList.add('hidden'); showToast('EXTRACTION INBOUND // HOLD POSITION');
   game.cameraX = Math.max(0, Math.min(game.player.x - 360, game.world.width - W));
   lastTime = performance.now(); requestAnimationFrame(cinematicLoop);
@@ -238,6 +260,10 @@ function cinematicLoop(now) {
   if (t >= 5.2) { h.robotGone = true; p.x = h.x - p.w / 2; p.y = h.y - p.h / 2 + 4; }
   draw();
   if (t > 8) {
+    if (h.promotion) {
+      const promoted = game.rankIndex < rankInfo.length - 1; if (promoted) game.rankIndex++;
+      cinematic = false; helicopter = null; resetStage(h.nextStage, true); running = true; lastTime = performance.now(); showToast(promoted ? `PROMOTED // ${getRank().name}` : `STAGE ${h.nextStage + 1} READY`); requestAnimationFrame(loop); return;
+    }
     cinematic = false; helicopter = null; ui.startOverlay.querySelector('h2').innerHTML = 'MISSION<br /><em>COMPLETE.</em>';
     ui.startOverlay.querySelector('p').textContent = `Excellent work, recruit. Final haul: ${game.coins} field coins.`;
     ui.startButton.textContent = 'REDEPLOY'; ui.startButton.disabled = false; ui.startOverlay.classList.remove('hidden'); showToast('EXTRACTION COMPLETE');
@@ -245,13 +271,15 @@ function cinematicLoop(now) {
 }
 
 function updateUI() {
-  ui.coinCount.textContent = String(game.coins).padStart(3,'0'); ui.stageLabel.textContent = `${String(game.stage+1).padStart(2,'0')} / 05`;
+  const rank = getRank();
+  const stageInRank = (game.stage % 5) + 1;
+  ui.coinCount.textContent = String(game.coins).padStart(3,'0'); ui.stageLabel.textContent = `${String(stageInRank).padStart(2,'0')} / 05`; ui.rankLabel.textContent = rank.name;
   const cp = game.world?.checkpoints[game.checkpoint-1]; ui.checkpointLabel.textContent = cp?.label || `A-${String(game.stage+1).padStart(2,'0')}`;
   const mins = Math.floor(elapsed/60), secs = Math.floor(elapsed%60); ui.timeLabel.textContent = `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
   const progress = game.world ? Math.min(100, Math.round((game.player.x / game.world.finishX) * 100)) : 0; ui.progressBar.style.width = `${progress}%`; ui.progressPercent.textContent = `${progress}%`;
   ui.healthLabel.textContent = `${String(game.health).padStart(2,'0')} / 02`; ui.healthBars.forEach((bar, i) => bar.classList.toggle('empty', i >= game.health));
-  const info = stageInfo[game.stage]; ui.missionTitle.textContent = info.title; ui.missionCopy.textContent = info.copy; ui.threatLevel.textContent = info.threat;
-  ui.powerupButtons.forEach(btn => { const type = btn.dataset.power; btn.disabled = !running || game.coins < prices[type]; });
+  const info = stageInfo[game.stage % stageInfo.length]; ui.missionTitle.textContent = info.title; ui.missionCopy.textContent = info.copy; ui.threatLevel.textContent = info.threat;
+  ui.powerupButtons.forEach(btn => { const type = btn.dataset.power; const available = rank.allowed.includes(type); btn.hidden = !available; btn.disabled = !running || game.coins < prices[type]; });
 }
 function showToast(message) { ui.messageToast.textContent = message; ui.messageToast.classList.add('visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => ui.messageToast.classList.remove('visible'), 1700); }
 
